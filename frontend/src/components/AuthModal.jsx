@@ -6,14 +6,12 @@ import {
   Lock,
   Mail,
   User as UserIcon,
-  Phone,
   KeyRound,
   Eye,
   EyeOff,
   AlertCircle,
   LogIn,
   UserPlus,
-  HeartPulse,
   RefreshCw
 } from 'lucide-react';
 export const AuthModal = ({
@@ -26,23 +24,26 @@ export const AuthModal = ({
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+
   useEffect(() => {
     if (isOpen) {
       setIsLoginTab(initialTab === 'login');
+      setPassword('');
       setErrorMessage(null);
     }
   }, [isOpen, initialTab]);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [bloodGroup, setBloodGroup] = useState('O+');
+
   if (!isOpen) return null;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage(null);
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const phoneRegex = /^\+?[0-9]{10,15}$/;
+
     if (isLoginTab) {
       if (!email.trim() || !password.trim()) {
         setErrorMessage('Please enter both your email address and password.');
@@ -55,12 +56,6 @@ export const AuthModal = ({
       setIsLoading(true);
       try {
         const response = await authService.login(email, password);
-        if (response.user.role === 'admin') {
-          await authService.logout();
-          setErrorMessage('Access denied.');
-          setIsLoading(false);
-          return;
-        }
         onLoginSuccess(response.user);
         onClose();
       } catch (err) {
@@ -69,16 +64,12 @@ export const AuthModal = ({
         setIsLoading(false);
       }
     } else {
-      if (!name.trim() || !email.trim() || !phone.trim() || !password.trim()) {
-        setErrorMessage('Please fill in all required fields (Name, Email, Phone, Password).');
+      if (!name.trim() || !email.trim() || !password.trim()) {
+        setErrorMessage('Please fill in all required fields (Name, Email, Password).');
         return;
       }
       if (!emailRegex.test(email.trim())) {
         setErrorMessage('Please enter a valid email address.');
-        return;
-      }
-      if (!phoneRegex.test(phone.trim().replace(/[-\s]/g, ''))) {
-        setErrorMessage('Please enter a valid mobile phone number (10-15 digits).');
         return;
       }
       if (password.length < 6) {
@@ -90,10 +81,7 @@ export const AuthModal = ({
         const response = await authService.register({
           name: name.trim(),
           email: email.trim(),
-          phone: phone.trim(),
           password: password,
-          bloodGroup: bloodGroup,
-          medicalNotes: 'Personal safety profile created via Shield app',
         });
         onLoginSuccess(response.user);
         onClose();
@@ -142,6 +130,7 @@ export const AuthModal = ({
             type="button"
             onClick={() => {
               setIsLoginTab(false);
+              setPassword('');
               setErrorMessage(null);
             }}
             className={`flex-1 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
@@ -158,24 +147,27 @@ export const AuthModal = ({
             <span>{errorMessage}</span>
           </div>
         )}
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+
+        <form onSubmit={handleSubmit} autoComplete={isLoginTab ? 'on' : 'off'} className="space-y-3.5">
           {!isLoginTab && (
-            <div>
-              <label className="block text-xs font-bold text-[#e8dcd0] mb-1">
-                Full Name *
-              </label>
-              <div className="relative">
-                <UserIcon className="w-4 h-4 text-[#8b9198] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Riya Sharma"
-                  className="w-full bg-[#1b1c1e] border border-[#3e4247] rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-[#686f78] focus:outline-none focus:border-[#cb9d75]"
-                />
+            <>
+              <div>
+                <label className="block text-xs font-bold text-[#e8dcd0] mb-1">
+                  Full Name *
+                </label>
+                <div className="relative">
+                  <UserIcon className="w-4 h-4 text-[#8b9198] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Riya Sharma"
+                    className="w-full bg-[#1b1c1e] border border-[#3e4247] rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-[#686f78] focus:outline-none focus:border-[#cb9d75]"
+                  />
+                </div>
               </div>
-            </div>
+            </>
           )}
           <div>
             <label className="block text-xs font-bold text-[#e8dcd0] mb-1">
@@ -193,24 +185,6 @@ export const AuthModal = ({
               />
             </div>
           </div>
-          {!isLoginTab && (
-            <div>
-              <label className="block text-xs font-bold text-[#e8dcd0] mb-1">
-                Phone Number *
-              </label>
-              <div className="relative">
-                <Phone className="w-4 h-4 text-[#8b9198] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+977 9841-382910"
-                  className="w-full bg-[#1b1c1e] border border-[#3e4247] rounded-xl pl-9 pr-3 py-2.5 text-xs text-white placeholder-[#686f78] focus:outline-none focus:border-[#cb9d75]"
-                />
-              </div>
-            </div>
-          )}
           <div>
             <label className="block text-xs font-bold text-[#e8dcd0] mb-1">
               Password *
@@ -220,6 +194,7 @@ export const AuthModal = ({
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete={isLoginTab ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
@@ -234,27 +209,6 @@ export const AuthModal = ({
               </button>
             </div>
           </div>
-          {!isLoginTab && (
-            <div>
-              <label className="block text-xs font-bold text-[#e8dcd0] mb-1">
-                Blood Group (Optional for First Responders)
-              </label>
-              <div className="relative">
-                <HeartPulse className="w-4 h-4 text-rose-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <select
-                  value={bloodGroup}
-                  onChange={(e) => setBloodGroup(e.target.value)}
-                  className="w-full bg-[#1b1c1e] border border-[#3e4247] rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-[#cb9d75] cursor-pointer"
-                >
-                  {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((bg) => (
-                    <option key={bg} value={bg} className="bg-[#1b1c1e] text-white">
-                      {bg}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
           <button
             type="submit"
             disabled={isLoading}

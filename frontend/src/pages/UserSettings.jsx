@@ -6,15 +6,11 @@ import {
   Phone,
   Heart,
   MapPin,
-  Shield,
-  Bell,
   Lock,
   Volume2,
-  VolumeX,
   Mic,
   Radio,
   Moon,
-  Check,
   Save,
   KeyRound,
   ShieldAlert,
@@ -22,8 +18,6 @@ import {
   RotateCcw,
   Eye,
   EyeOff,
-  PhoneCall,
-  Sparkles,
   Smartphone,
   BatteryCharging,
   Clock,
@@ -31,109 +25,138 @@ import {
   Play,
   Square,
   ShieldCheck,
+  Bell,
 } from "lucide-react";
 import { authService } from "../services/authService";
-export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) => {
+
+const DEFAULT_SETTINGS = {
+  autoPush: true,
+  sirenSound: true,
+  sirenVolume: 80,
+  audioRecord: true,
+  locationStreaming: true,
+  silentDuress: true,
+  autoSmsGuardians: true,
+  sosDelaySeconds: 0,
+  fakeCallerName: "Mom",
+  fakeCallDelaySeconds: 5,
+  guardianCheckInReminder: true,
+  lowBatteryDistressAlert: true,
+  nightMode: false,
+};
+
+const ToggleItem = ({ icon: Icon, iconColor, title, description, checked, onChange }) => (
+  <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
+    <div>
+      <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
+        <Icon className={`w-4 h-4 ${iconColor}`} />
+        <span>{title}</span>
+      </div>
+      <div className="text-[11px] text-[#814a27]/70 mt-0.5">{description}</div>
+    </div>
+    <button
+      type="button"
+      onClick={onChange}
+      className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+        checked ? "bg-[#9e6133]" : "bg-[#eee0ce]"
+      }`}
+    >
+      <span
+        className={`w-5 h-5 rounded-full bg-white shadow-md absolute top-0.5 transition-transform ${
+          checked ? "left-6.5" : "left-0.5"
+        }`}
+      />
+    </button>
+  </div>
+);
+
+export const UserSettings = ({ currentUser, onUpdateProfile }) => {
   const [activeTab, setActiveTab] = useState("profile");
+
   const [profileData, setProfileData] = useState({
-    name: currentUser?.name || "",
-    email: currentUser?.email || "",
-    phone: currentUser?.phone || "",
-    bloodGroup: currentUser?.bloodGroup || "O+",
-    medicalNotes: currentUser?.medicalNotes || "",
-    address: currentUser?.address || "Kathmandu, Nepal",
-    emergencyPin: currentUser?.emergencyPin || "4321",
+    name: "",
+    email: "",
+    medicalNotes: "",
+    address: "Kathmandu, Nepal",
   });
-  const [dispatchSettings, setDispatchSettings] = useState(() => {
-    const saved = localStorage.getItem(`shield_settings_${currentUser?.id || "default"}`);
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-      }
-    }
-    return (
-      currentUser?.settings || {
-        autoPush: true,
-        sirenSound: true,
-        sirenVolume: 80,
-        audioRecord: true,
-        locationStreaming: true,
-        silentDuress: true,
-        autoSmsGuardians: true,
-        sosDelaySeconds: 0,
-        fakeCallerName: "Mom",
-        fakeCallDelaySeconds: 5,
-        guardianCheckInReminder: true,
-        lowBatteryDistressAlert: true,
-        nightMode: false,
-      }
-    );
-  });
+
+  const [dispatchSettings, setDispatchSettings] = useState(DEFAULT_SETTINGS);
+
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
+
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isTestingSiren, setIsTestingSiren] = useState(false);
+
   const audioContextRef = useRef(null);
   const sirenOscillatorRef = useRef(null);
   const sirenGainRef = useRef(null);
   const sirenIntervalRef = useRef(null);
+
+  const storageKey = `shield_settings_${currentUser?.id || "default"}`;
+
   useEffect(() => {
-    if (currentUser) {
-      setProfileData({
-        name: currentUser.name || "",
-        email: currentUser.email || "",
-        phone: currentUser.phone || "",
-        bloodGroup: currentUser.bloodGroup || "O+",
-        medicalNotes: currentUser.medicalNotes || "",
-        address: currentUser.address || "Kathmandu, Nepal",
-        emergencyPin: currentUser.emergencyPin || "4321",
-      });
-      if (currentUser.settings) {
-        setDispatchSettings((prev) => ({
-          ...prev,
-          ...currentUser.settings,
-        }));
-      }
+    if (!currentUser) return;
+
+    setProfileData({
+      name: currentUser.name || "",
+      email: currentUser.email || "",
+      medicalNotes: currentUser.medicalNotes || "",
+      address: currentUser.address || "Kathmandu, Nepal",
+    });
+
+    const savedLocal = localStorage.getItem(storageKey);
+    let loadedSettings = currentUser.settings || DEFAULT_SETTINGS;
+
+    if (savedLocal) {
+      try {
+        loadedSettings = { ...loadedSettings, ...JSON.parse(savedLocal) };
+      } catch (err) {}
     }
-  }, [currentUser]);
+
+    setDispatchSettings(loadedSettings);
+  }, [currentUser, storageKey]);
+
   useEffect(() => {
     return () => {
       stopSirenTest();
     };
   }, []);
-  const toggleDispatchSetting = (key) => {
+
+  const handleProfileFieldChange = (field, value) => {
+    setProfileData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSettingToggle = (key) => {
     setDispatchSettings((prev) => {
       const updated = { ...prev, [key]: !prev[key] };
-      localStorage.setItem(
-        `shield_settings_${currentUser?.id || "default"}`,
-        JSON.stringify(updated)
-      );
+      localStorage.setItem(storageKey, JSON.stringify(updated));
       return updated;
     });
   };
-  const handleSettingValueChange = (key, value) => {
+
+  const handleSettingChange = (key, value) => {
     setDispatchSettings((prev) => {
       const updated = { ...prev, [key]: value };
-      localStorage.setItem(
-        `shield_settings_${currentUser?.id || "default"}`,
-        JSON.stringify(updated)
-      );
+      localStorage.setItem(storageKey, JSON.stringify(updated));
       return updated;
     });
   };
+
   const handleSaveAll = async (e) => {
     if (e) e.preventDefault();
     setIsSaving(true);
     setErrorMessage("");
+
     try {
       if (onUpdateProfile && currentUser) {
         await onUpdateProfile({
@@ -142,10 +165,8 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
           settings: dispatchSettings,
         });
       }
-      localStorage.setItem(
-        `shield_settings_${currentUser?.id || "default"}`,
-        JSON.stringify(dispatchSettings)
-      );
+
+      localStorage.setItem(storageKey, JSON.stringify(dispatchSettings));
       setSavedSuccess("All settings and profile details updated successfully!");
       setTimeout(() => setSavedSuccess(""), 4000);
     } catch (err) {
@@ -154,9 +175,11 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
       setIsSaving(false);
     }
   };
+
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage("");
+
     if (!passwordForm.currentPassword) {
       setErrorMessage("Please enter your current password.");
       return;
@@ -169,6 +192,7 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
       setErrorMessage("New password and confirm password do not match.");
       return;
     }
+
     setIsSaving(true);
     try {
       await authService.changePassword(
@@ -188,49 +212,39 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
       setIsSaving(false);
     }
   };
+
   const handleResetDefaults = () => {
-    const defaultSettings = {
-      autoPush: true,
-      sirenSound: true,
-      sirenVolume: 80,
-      audioRecord: true,
-      locationStreaming: true,
-      silentDuress: true,
-      autoSmsGuardians: true,
-      sosDelaySeconds: 0,
-      fakeCallerName: "Mom",
-      fakeCallDelaySeconds: 5,
-      guardianCheckInReminder: true,
-      lowBatteryDistressAlert: true,
-      nightMode: false,
-    };
-    setDispatchSettings(defaultSettings);
-    localStorage.setItem(
-      `shield_settings_${currentUser?.id || "default"}`,
-      JSON.stringify(defaultSettings)
-    );
+    setDispatchSettings(DEFAULT_SETTINGS);
+    localStorage.setItem(storageKey, JSON.stringify(DEFAULT_SETTINGS));
     setSavedSuccess("Safety settings reset to recommended defaults!");
     setTimeout(() => setSavedSuccess(""), 3000);
   };
+
   const startSirenTest = () => {
     try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
       if (!audioContextRef.current) {
-        audioContextRef.current = new AudioContext();
+        audioContextRef.current = new AudioCtx();
       }
+
       const ctx = audioContextRef.current;
       if (ctx.state === "suspended") {
         ctx.resume();
       }
+
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sawtooth";
-      const volumeLevel = (dispatchSettings.sirenVolume || 80) / 100 * 0.3; 
+
+      const volumeLevel = ((dispatchSettings.sirenVolume || 80) / 100) * 0.3;
       gain.gain.setValueAtTime(volumeLevel, ctx.currentTime);
+
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
+
       let freq = 600;
       let goingUp = true;
       const interval = setInterval(() => {
@@ -240,16 +254,18 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
         if (freq <= 500) goingUp = true;
         try {
           osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        } catch (e) {}
+        } catch (err) {}
       }, 50);
+
       sirenOscillatorRef.current = osc;
       sirenGainRef.current = gain;
       sirenIntervalRef.current = interval;
       setIsTestingSiren(true);
-    } catch (e) {
-      console.warn("Could not start audio siren:", e);
+    } catch (err) {
+      console.warn("Could not start audio siren:", err);
     }
   };
+
   const stopSirenTest = () => {
     if (sirenIntervalRef.current) {
       clearInterval(sirenIntervalRef.current);
@@ -259,11 +275,19 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
       try {
         sirenOscillatorRef.current.stop();
         sirenOscillatorRef.current.disconnect();
-      } catch (e) {}
+      } catch (err) {}
       sirenOscillatorRef.current = null;
     }
     setIsTestingSiren(false);
   };
+
+  const tabs = [
+    { id: "profile", label: "Personal & Medical Profile", icon: User },
+    { id: "dispatch", label: "SOS & Siren Alarms", icon: ShieldAlert },
+    { id: "security", label: "Change Password", icon: Lock },
+    { id: "notifications", label: "Notifications & Device", icon: Bell },
+  ];
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-8 animate-in fade-in duration-200">
       <div className="bg-gradient-to-r from-[#2d180c] via-[#3d2517] to-[#2d180c] text-white rounded-3xl p-6 sm:p-8 border border-[#4a2b18] shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
@@ -275,7 +299,7 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
             <Settings className="w-7 h-7 text-[#cb9d75]" /> User Safety & Account Settings
           </h1>
           <p className="text-xs text-[#eee0ce]/80 mt-1">
-            Customize emergency SOS triggers, profile records, alarm sirens, stealth PIN, and notifications.
+            Customize emergency SOS triggers, profile records, alarm sirens and notifications.
           </p>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
@@ -284,64 +308,47 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
             disabled={isSaving}
             className="bg-[#9e6133] hover:bg-[#814a27] text-white font-extrabold px-6 py-3 rounded-2xl shadow-lg shadow-[#9e6133]/30 flex items-center justify-center gap-2 text-xs transition-all cursor-pointer border border-white/10 active:scale-95 disabled:opacity-50"
           >
-            <Save className="w-4 h-4" /> {isSaving ? "Saving..." : "Save All Changes"}
+            <Save className="w-4 h-4" />
+            <span>{isSaving ? "Saving..." : "Save All Changes"}</span>
           </button>
         </div>
       </div>
+
       {savedSuccess && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 p-4 rounded-2xl text-xs font-bold flex items-center gap-3 animate-in fade-in shadow-xs">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
           <span>{savedSuccess}</span>
         </div>
       )}
+
       {errorMessage && (
         <div className="bg-red-50 border border-red-200 text-red-900 p-4 rounded-2xl text-xs font-bold flex items-center gap-3 animate-in fade-in shadow-xs">
           <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
+
       <div className="flex flex-wrap gap-2 border-b border-[#eee0ce] pb-3">
-        <button
-          onClick={() => setActiveTab("profile")}
-          className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-            activeTab === "profile"
-              ? "bg-[#9e6133] text-white shadow-md shadow-[#9e6133]/20"
-              : "bg-white text-[#4a2b18] hover:bg-[#f7f0e6] border border-[#eee0ce]"
-          }`}
-        >
-          <User className="w-4 h-4" /> Personal & Medical Profile
-        </button>
-        <button
-          onClick={() => setActiveTab("dispatch")}
-          className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-            activeTab === "dispatch"
-              ? "bg-[#9e6133] text-white shadow-md shadow-[#9e6133]/20"
-              : "bg-white text-[#4a2b18] hover:bg-[#f7f0e6] border border-[#eee0ce]"
-          }`}
-        >
-          <ShieldAlert className="w-4 h-4" /> SOS & Siren Alarms
-        </button>
-        <button
-          onClick={() => setActiveTab("security")}
-          className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-            activeTab === "security"
-              ? "bg-[#9e6133] text-white shadow-md shadow-[#9e6133]/20"
-              : "bg-white text-[#4a2b18] hover:bg-[#f7f0e6] border border-[#eee0ce]"
-          }`}
-        >
-          <Lock className="w-4 h-4" /> Change Password
-        </button>
-        <button
-          onClick={() => setActiveTab("notifications")}
-          className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
-            activeTab === "notifications"
-              ? "bg-[#9e6133] text-white shadow-md shadow-[#9e6133]/20"
-              : "bg-white text-[#4a2b18] hover:bg-[#f7f0e6] border border-[#eee0ce]"
-          }`}
-        >
-          <Bell className="w-4 h-4" /> Notifications & Device
-        </button>
+        {tabs.map((tab) => {
+          const TabIcon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
+                isActive
+                  ? "bg-[#9e6133] text-white shadow-md shadow-[#9e6133]/20"
+                  : "bg-white text-[#4a2b18] hover:bg-[#f7f0e6] border border-[#eee0ce]"
+              }`}
+            >
+              <TabIcon className="w-4 h-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
+
       {activeTab === "profile" && (
         <form
           onSubmit={handleSaveAll}
@@ -358,6 +365,7 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
             </div>
             <ShieldCheck className="w-6 h-6 text-emerald-600" />
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
@@ -369,11 +377,12 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
                   type="text"
                   required
                   value={profileData.name}
-                  onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
+                  onChange={(e) => handleProfileFieldChange("name", e.target.value)}
                   className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133]"
                 />
               </div>
             </div>
+
             <div>
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
                 Email Address
@@ -390,45 +399,8 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
               </div>
               <span className="text-[10px] text-[#814a27]/60 mt-0.5 block">Account primary identifier</span>
             </div>
-            <div>
-              <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
-                Mobile Phone Number
-              </label>
-              <div className="relative">
-                <Phone className="w-4 h-4 text-[#814a27]/50 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  required
-                  value={profileData.phone}
-                  onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
-                  placeholder="+977 98XXXXXXXX"
-                  className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133]"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
-                Blood Group
-              </label>
-              <div className="relative">
-                <Heart className="w-4 h-4 text-rose-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                <select
-                  value={profileData.bloodGroup}
-                  onChange={(e) => setProfileData({ ...profileData, bloodGroup: e.target.value })}
-                  className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133] cursor-pointer"
-                >
-                  <option value="A+">A+ (A Positive)</option>
-                  <option value="A-">A- (A Negative)</option>
-                  <option value="B+">B+</option>
-                  <option value="B-">B-</option>
-                  <option value="O+">O+ (Universal Donor)</option>
-                  <option value="O-">O-</option>
-                  <option value="AB+">AB+ (Universal Recipient)</option>
-                  <option value="AB-">AB-</option>
-                </select>
-              </div>
-            </div>
-            <div className="sm:col-span-2">
+
+              <div className="sm:col-span-2">
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
                 Home Base / Primary Safe Zone Location
               </label>
@@ -437,13 +409,14 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
                 <input
                   type="text"
                   value={profileData.address}
-                  onChange={(e) => setProfileData({ ...profileData, address: e.target.value })}
+                  onChange={(e) => handleProfileFieldChange("address", e.target.value)}
                   placeholder="e.g. Lazimpat, Kathmandu, Nepal"
                   className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133]"
                 />
               </div>
             </div>
           </div>
+
           <div>
             <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
               Emergency Medical Notes & Allergies
@@ -451,22 +424,25 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
             <textarea
               rows={3}
               value={profileData.medicalNotes}
-              onChange={(e) => setProfileData({ ...profileData, medicalNotes: e.target.value })}
+              onChange={(e) => handleProfileFieldChange("medicalNotes", e.target.value)}
               placeholder="e.g. Asthma inhaler in bag, allergic to penicillin, emergency contact is father..."
               className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl p-3 text-xs font-medium text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133]"
             />
           </div>
+
           <div className="pt-2 flex justify-end">
             <button
               type="submit"
               disabled={isSaving}
               className="bg-[#9e6133] hover:bg-[#814a27] text-white font-extrabold px-6 py-3 rounded-2xl shadow-md flex items-center gap-2 text-xs uppercase tracking-wider cursor-pointer"
             >
-              <Save className="w-4 h-4" /> {isSaving ? "Saving..." : "Save Profile Details"}
+              <Save className="w-4 h-4" />
+              <span>{isSaving ? "Saving..." : "Save Profile Details"}</span>
             </button>
           </div>
         </form>
       )}
+
       {activeTab === "dispatch" && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#eee0ce] shadow-xs space-y-6">
           <div className="border-b border-[#f7f0e6] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -478,16 +454,15 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
                 Configure automated security behaviors when the Emergency SOS button is pressed.
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleResetDefaults}
-                className="text-xs font-bold text-[#814a27] hover:text-[#2d180c] flex items-center gap-1 cursor-pointer bg-[#f7f0e6] px-3 py-1.5 rounded-xl border border-[#eee0ce]"
-              >
-                <RotateCcw className="w-3.5 h-3.5" /> Reset Defaults
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleResetDefaults}
+              className="text-xs font-bold text-[#814a27] hover:text-[#2d180c] flex items-center gap-1 cursor-pointer bg-[#f7f0e6] px-3 py-1.5 rounded-xl border border-[#eee0ce]"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Reset Defaults
+            </button>
           </div>
+
           <div className="p-4 bg-gradient-to-r from-red-50 to-amber-50 rounded-2xl border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="p-3 bg-red-600 text-white rounded-xl shadow-xs shrink-0">
@@ -502,7 +477,7 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div>
               {isTestingSiren ? (
                 <button
                   type="button"
@@ -522,126 +497,48 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
               )}
             </div>
           </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <ToggleItem
+              icon={Bell}
+              iconColor="text-red-600"
+              title="Instant Push & Guardian Broadcast"
+              description="Broadcast distress alerts with live GPS coordinates to guardians."
+              checked={dispatchSettings.autoPush !== false}
+              onChange={() => handleSettingToggle("autoPush")}
+            />
+
+            <ToggleItem
+              icon={Volume2}
+              iconColor="text-amber-600"
+              title="High-Decibel Deterrence Siren"
+              description="Play loud alarm siren through device speaker when SOS is triggered."
+              checked={dispatchSettings.sirenSound}
+              onChange={() => handleSettingToggle("sirenSound")}
+            />
+
+            <ToggleItem
+              icon={Mic}
+              iconColor="text-[#9e6133]"
+              title="Auto Background Audio Recording"
+              description="Capture 30-second encrypted ambient audio snippet upon SOS dispatch."
+              checked={dispatchSettings.audioRecord}
+              onChange={() => handleSettingToggle("audioRecord")}
+            />
+
+            <ToggleItem
+              icon={Radio}
+              iconColor="text-blue-600"
+              title="Continuous GPS Coordinates Stream"
+              description="Stream real-time location telemetry to guardians continuously."
+              checked={dispatchSettings.locationStreaming}
+              onChange={() => handleSettingToggle("locationStreaming")}
+            />
             <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
-                  <Bell className="w-4 h-4 text-red-600" /> Instant Push & Guardian Broadcast
-                </div>
-                <div className="text-[11px] text-[#814a27]/70 mt-0.5">
-                  Broadcast distress alerts with live GPS coordinates to guardians.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDispatchSetting("autoPush")}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                  dispatchSettings.autoPush !== false ? "bg-red-600" : "bg-[#eee0ce]"
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full bg-white shadow-md absolute top-0.5 transition-transform ${
-                    dispatchSettings.autoPush !== false ? "left-6.5" : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-            <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
-                  <Volume2 className="w-4 h-4 text-amber-600" /> High-Decibel Deterrence Siren
-                </div>
-                <div className="text-[11px] text-[#814a27]/70 mt-0.5">
-                  Play loud alarm siren through device speaker when SOS is triggered.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDispatchSetting("sirenSound")}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                  dispatchSettings.sirenSound ? "bg-red-600" : "bg-[#eee0ce]"
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full bg-white shadow-md absolute top-0.5 transition-transform ${
-                    dispatchSettings.sirenSound ? "left-6.5" : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-            <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
-                  <Mic className="w-4 h-4 text-[#9e6133]" /> Auto Background Audio Recording
-                </div>
-                <div className="text-[11px] text-[#814a27]/70 mt-0.5">
-                  Capture 30-second encrypted ambient audio snippet upon SOS dispatch.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDispatchSetting("audioRecord")}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                  dispatchSettings.audioRecord ? "bg-[#9e6133]" : "bg-[#eee0ce]"
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full bg-white shadow-md absolute top-0.5 transition-transform ${
-                    dispatchSettings.audioRecord ? "left-6.5" : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-            <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
-                  <Radio className="w-4 h-4 text-blue-600" /> Continuous GPS Coordinates Stream
-                </div>
-                <div className="text-[11px] text-[#814a27]/70 mt-0.5">
-                  Stream real-time location telemetry to guardians continuously.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDispatchSetting("locationStreaming")}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                  dispatchSettings.locationStreaming ? "bg-blue-600" : "bg-[#eee0ce]"
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full bg-white shadow-md absolute top-0.5 transition-transform ${
-                    dispatchSettings.locationStreaming ? "left-6.5" : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-            <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
-                  <Smartphone className="w-4 h-4 text-emerald-600" /> Auto SMS / WhatsApp Dispatch
-                </div>
-                <div className="text-[11px] text-[#814a27]/70 mt-0.5">
-                  Prepare instant SMS distress message draft to primary guardian.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDispatchSetting("autoSmsGuardians")}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                  dispatchSettings.autoSmsGuardians ? "bg-emerald-600" : "bg-[#eee0ce]"
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full bg-white shadow-md absolute top-0.5 transition-transform ${
-                    dispatchSettings.autoSmsGuardians ? "left-6.5" : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-            <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-[#814a27]" /> SOS Dispatch Countdown Delay
+                  <Clock className="w-4 h-4 text-[#814a27]" />
+                  <span>SOS Dispatch Countdown Delay</span>
                 </div>
                 <div className="text-[11px] text-[#814a27]/70 mt-0.5">
                   Grace period before emergency alerts are dispatched.
@@ -650,7 +547,7 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
               <select
                 value={dispatchSettings.sosDelaySeconds || 0}
                 onChange={(e) =>
-                  handleSettingValueChange("sosDelaySeconds", Number(e.target.value))
+                  handleSettingChange("sosDelaySeconds", Number(e.target.value))
                 }
                 className="bg-white border border-[#eee0ce] rounded-xl px-3 py-1.5 text-xs font-bold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133] cursor-pointer"
               >
@@ -660,6 +557,7 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
               </select>
             </div>
           </div>
+
           <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
@@ -676,11 +574,12 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
               step="5"
               value={dispatchSettings.sirenVolume || 80}
               onChange={(e) =>
-                handleSettingValueChange("sirenVolume", Number(e.target.value))
+                handleSettingChange("sirenVolume", Number(e.target.value))
               }
               className="w-full accent-[#9e6133] cursor-pointer"
             />
           </div>
+
           <div className="pt-2 flex justify-end">
             <button
               type="button"
@@ -688,11 +587,13 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
               disabled={isSaving}
               className="bg-[#9e6133] hover:bg-[#814a27] text-white font-extrabold px-6 py-3 rounded-2xl shadow-md flex items-center gap-2 text-xs uppercase tracking-wider cursor-pointer"
             >
-              <Save className="w-4 h-4" /> {isSaving ? "Saving..." : "Save Dispatch Preferences"}
+              <Save className="w-4 h-4" />
+              <span>{isSaving ? "Saving..." : "Save Dispatch Preferences"}</span>
             </button>
           </div>
         </div>
       )}
+
       {activeTab === "security" && (
         <form
           onSubmit={handlePasswordSubmit}
@@ -706,6 +607,7 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
               Update your account password to maintain security.
             </p>
           </div>
+
           <div className="space-y-4 max-w-md">
             <div>
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
@@ -731,6 +633,7 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
                 </button>
               </div>
             </div>
+
             <div>
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
                 New Password
@@ -756,6 +659,7 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
                 </button>
               </div>
             </div>
+
             <div>
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
                 Confirm New Password
@@ -782,17 +686,20 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
               </div>
             </div>
           </div>
+
           <div className="pt-2 flex justify-start">
             <button
               type="submit"
               disabled={isSaving}
               className="bg-[#9e6133] hover:bg-[#814a27] text-white font-extrabold px-6 py-3 rounded-2xl shadow-md flex items-center gap-2 text-xs uppercase tracking-wider cursor-pointer"
             >
-              <KeyRound className="w-4 h-4" /> {isSaving ? "Updating..." : "Update Password"}
+              <KeyRound className="w-4 h-4" />
+              <span>{isSaving ? "Updating..." : "Update Password"}</span>
             </button>
           </div>
         </form>
       )}
+
       {activeTab === "notifications" && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#eee0ce] shadow-xs space-y-6">
           <div className="border-b border-[#f7f0e6] pb-4">
@@ -804,76 +711,17 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" /> Guardian Check-In Reminder
-                </div>
-                <div className="text-[11px] text-[#814a27]/70 mt-0.5">
-                  Receive periodic prompts to update guardians when traveling late.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDispatchSetting("guardianCheckInReminder")}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                  dispatchSettings.guardianCheckInReminder !== false ? "bg-emerald-600" : "bg-[#eee0ce]"
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full bg-white shadow-md absolute top-0.5 transition-transform ${
-                    dispatchSettings.guardianCheckInReminder !== false ? "left-6.5" : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-            <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
-                  <BatteryCharging className="w-4 h-4 text-amber-600" /> Low Battery Guardian Broadcast
-                </div>
-                <div className="text-[11px] text-[#814a27]/70 mt-0.5">
-                  Alert guardians when your device battery drops below 15% during transit.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDispatchSetting("lowBatteryDistressAlert")}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                  dispatchSettings.lowBatteryDistressAlert ? "bg-amber-600" : "bg-[#eee0ce]"
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full bg-white shadow-md absolute top-0.5 transition-transform ${
-                    dispatchSettings.lowBatteryDistressAlert ? "left-6.5" : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
-            <div className="p-4 rounded-2xl border border-[#eee0ce] bg-[#fdfbf7] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-[#2d180c] flex items-center gap-1.5">
-                  <Moon className="w-4 h-4 text-[#4a2b18]" /> High-Contrast Night Safety Mode
-                </div>
-                <div className="text-[11px] text-[#814a27]/70 mt-0.5">
-                  Dim display glares for late-night commuting and low-light walking.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleDispatchSetting("nightMode")}
-                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                  dispatchSettings.nightMode ? "bg-[#2d180c]" : "bg-[#eee0ce]"
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-full bg-white shadow-md absolute top-0.5 transition-transform ${
-                    dispatchSettings.nightMode ? "left-6.5" : "left-0.5"
-                  }`}
-                />
-              </button>
-            </div>
+            <ToggleItem
+              icon={ShieldCheck}
+              iconColor="text-emerald-600"
+              title="Guardian Check-In Reminder"
+              description="Receive periodic prompts to update guardians when traveling late."
+              checked={dispatchSettings.guardianCheckInReminder !== false}
+              onChange={() => handleSettingToggle("guardianCheckInReminder")}
+            />
+
           </div>
+
           <div className="pt-2 flex justify-end">
             <button
               type="button"
@@ -881,7 +729,8 @@ export const UserSettings = ({ currentUser, onUpdateProfile, onOpenFakeCall }) =
               disabled={isSaving}
               className="bg-[#9e6133] hover:bg-[#814a27] text-white font-extrabold px-6 py-3 rounded-2xl shadow-md flex items-center gap-2 text-xs uppercase tracking-wider cursor-pointer"
             >
-              <Save className="w-4 h-4" /> {isSaving ? "Saving..." : "Save Preferences"}
+              <Save className="w-4 h-4" />
+              <span>{isSaving ? "Saving..." : "Save Preferences"}</span>
             </button>
           </div>
         </div>

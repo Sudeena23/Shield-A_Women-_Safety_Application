@@ -6,7 +6,6 @@ import {
   Lock,
   Mail,
   User as UserIcon,
-  Phone,
   Eye,
   EyeOff,
   ArrowRight,
@@ -44,9 +43,8 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [bloodGroup, setBloodGroup] = useState('O+');
+
   useEffect(() => {
     const tabParam = searchParams.get('tab');
     if (tabParam === 'signup' || tabParam === 'create-account') {
@@ -55,19 +53,21 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
       setIsLoginTab(true);
     }
   }, [searchParams]);
+
   const handleTabChange = (loginMode) => {
     setIsLoginTab(loginMode);
     setSignupStep(1);
+    setPassword('');
+    setConfirmPassword('');
     setErrorMessage(null);
     setSuccessMessage(null);
     setSearchParams(loginMode ? { tab: 'login' } : { tab: 'create-account' });
   };
+
   const validateEmail = (emailStr) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr.trim());
   };
-  const validatePhone = (phoneStr) => {
-    return /^\+?[0-9]{10,15}$/.test(phoneStr.trim().replace(/[-\s]/g, ''));
-  };
+
   const calculatePasswordStrength = (pwd) => {
     let score = 0;
     if (!pwd) return { score: 0, label: 'None', color: 'bg-neutral-600' };
@@ -81,7 +81,9 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
     if (score <= 4) return { score: 3, label: 'Good', color: 'bg-emerald-500', text: 'text-emerald-400' };
     return { score: 4, label: 'Strong', color: 'bg-emerald-400', text: 'text-emerald-300' };
   };
+
   const pwdStrength = calculatePasswordStrength(password);
+
   const handleNextStep = (e) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -93,12 +95,11 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
-    if (!phone.trim() || !validatePhone(phone)) {
-      setErrorMessage('Please enter a valid mobile phone number (10-15 digits).');
-      return;
-    }
+    setPassword('');
+    setConfirmPassword('');
     setSignupStep(2);
   };
+
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -115,23 +116,18 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
     try {
       const response = await authService.login(email, password);
       const loggedUser = response.user;
-      if (loggedUser.role === 'admin') {
-        await authService.logout();
-        setErrorMessage('Access denied.');
-        setIsLoading(false);
-        return;
-      }
       onLoginSuccess(loggedUser);
-      setSuccessMessage(`Login successful! Welcome, ${loggedUser.name}. Opening Dashboard...`);
+      setSuccessMessage(`Login verified! Welcome ${loggedUser.name}. Opening Safety Dashboard...`);
       setTimeout(() => {
         navigate('/dashboard');
-      }, 750);
+      }, 700);
     } catch (err) {
       setErrorMessage(err.message || 'Incorrect email or password. Please check your credentials.');
     } finally {
       setIsLoading(false);
     }
   };
+
   const handleSignupSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -149,17 +145,15 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
       const response = await authService.register({
         name: name.trim(),
         email: email.trim(),
-        phone: phone.trim(),
         password: password,
-        bloodGroup: bloodGroup,
         medicalNotes: 'Personal safety profile created via Shield app',
       });
       const newUser = response.user;
       onLoginSuccess(newUser);
-      setSuccessMessage(`Account created successfully! Welcome to Shield, ${newUser.name}.`);
+      setSuccessMessage(`Account created successfully! Welcome to Shield, ${newUser.name}. Redirecting to Safety Dashboard...`);
       setTimeout(() => {
         navigate('/dashboard');
-      }, 800);
+      }, 750);
     } catch (err) {
       setErrorMessage(err.message || 'Account registration failed. Please check your details and try again.');
     } finally {
@@ -246,6 +240,7 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
             )}
             {isLoginTab ? (
               <form onSubmit={handleLoginSubmit} className="space-y-4">
+
                 <div className="space-y-1.5">
                   <label className="block text-xs font-extrabold text-[#e8dcd0]">
                     Email Address <span className="text-[#cb9d75]">*</span>
@@ -306,8 +301,6 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
                     <span className="text-xs text-[#b2a798] font-medium">Keep me logged in</span>
                   </label>
                   <span className="text-[11px] text-[#8b9198] flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-emerald-400" />
-                    SSL 256-bit Encrypted
                   </span>
                 </div>
                 <button
@@ -318,7 +311,7 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
                   {isLoading ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Logging in...</span>
+                      <span>Signing in...</span>
                     </>
                   ) : (
                     <>
@@ -342,23 +335,6 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="bg-[#1b1c1e] p-3 rounded-2xl border border-[#3e4247] space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#b2a798]">
-                    <span className="flex items-center gap-1.5 text-white">
-                      <span className="w-5 h-5 rounded-full bg-[#8e4e13] text-white flex items-center justify-center text-[10px]">
-                        {signupStep}
-                      </span>
-                      {signupStep === 1 ? 'Step 1: Account Essentials' : 'Step 2: Password & Security'}
-                    </span>
-                    <span className="text-[#cb9d75] font-extrabold">{signupStep === 1 ? '50% Complete' : '100% Complete'}</span>
-                  </div>
-                  <div className="w-full bg-[#282a2c] h-1.5 rounded-full overflow-hidden">
-                    <div
-                      className="bg-gradient-to-r from-[#8e4e13] to-[#cb9d75] h-full transition-all duration-300 rounded-full"
-                      style={{ width: signupStep === 1 ? '50%' : '100%' }}
-                    />
-                  </div>
-                </div>
                 {signupStep === 1 ? (
                   <form onSubmit={handleNextStep} className="space-y-3.5">
                     <div className="space-y-1">
@@ -388,27 +364,8 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
                           required
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          placeholder="e.g. user@shield.com"
+                          placeholder="user@shield.com"
                           className="w-full bg-[#1b1c1e] border border-[#3e4247] rounded-xl pl-10 pr-4 py-2.5 text-xs font-medium text-white placeholder-[#686f78] focus:outline-none focus:border-[#cb9d75] focus:ring-1 focus:ring-[#cb9d75]"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <label className="block text-xs font-bold text-[#e8dcd0]">
-                          Mobile Phone <span className="text-[#cb9d75]">*</span>
-                        </label>
-                        <span className="text-[10px] text-[#cb9d75]">Emergency Contact Line</span>
-                      </div>
-                      <div className="relative">
-                        <Phone className="w-4 h-4 text-[#8b9198] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="tel"
-                          required
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="+977 9841-382910"
-                          className="w-full bg-[#1b1c1e] border border-[#3e4247] rounded-xl pl-10 pr-4 py-2.5 text-xs font-medium text-white placeholder-[#686f78] focus:outline-none focus:border-[#cb9d75]"
                         />
                       </div>
                     </div>
@@ -433,7 +390,7 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
                     </div>
                   </form>
                 ) : (
-                  <form onSubmit={handleSignupSubmit} className="space-y-3.5">
+                  <form onSubmit={handleSignupSubmit} autoComplete="off" className="space-y-3.5">
                     <div className="space-y-1">
                       <label className="block text-xs font-bold text-[#e8dcd0]">
                         Create Password <span className="text-[#cb9d75]">*</span>
@@ -443,6 +400,7 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
                         <input
                           type={showPassword ? 'text' : 'password'}
                           required
+                          autoComplete="new-password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="••••••••"
@@ -480,6 +438,7 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
                         <input
                           type={showConfirmPassword ? 'text' : 'password'}
                           required
+                          autoComplete="new-password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           placeholder="••••••••"
@@ -492,25 +451,6 @@ export const Auth = ({ onLoginSuccess, currentUser, onLogout }) => {
                         >
                           {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-[#e8dcd0]">
-                        Blood Group (Optional for First Responders)
-                      </label>
-                      <div className="relative">
-                        <HeartPulse className="w-4 h-4 text-rose-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <select
-                          value={bloodGroup}
-                          onChange={(e) => setBloodGroup(e.target.value)}
-                          className="w-full bg-[#1b1c1e] border border-[#3e4247] rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-[#cb9d75] cursor-pointer"
-                        >
-                          {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((bg) => (
-                            <option key={bg} value={bg} className="bg-[#1b1c1e] text-white">
-                              {bg}
-                            </option>
-                          ))}
-                        </select>
                       </div>
                     </div>
                     <div className="flex gap-2 pt-1">

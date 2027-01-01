@@ -2,10 +2,7 @@ import React from 'react';
 import { TESTIMONIALS } from '../../utils/constants';
 import { Quote, Star } from 'lucide-react';
 
-/**
- * TestimonialsSection Component
- * Displays user stories and feedback cards with avatar, quote, and role.
- */
+
 export const TestimonialsSection = () => {
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">

@@ -1,10 +1,5 @@
 import React from 'react';
 import { STATS } from '../../utils/constants';
-
-/**
- * StatsSection Component
- * Displays key platform impact numbers and statistics in a clean grid card layout.
- */
 export const StatsSection = () => {
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

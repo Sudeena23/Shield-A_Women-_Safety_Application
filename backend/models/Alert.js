@@ -44,11 +44,6 @@ const alertSchema = new mongoose.Schema(
       default: ""
     },
 
-    victimPhone: {
-      type: String,
-      default: ""
-    },
-
     recipientsCount: {
       type: Number,
       default: 0

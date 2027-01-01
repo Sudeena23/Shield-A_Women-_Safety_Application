@@ -36,14 +36,10 @@ export const ProtectedRoute = ({
   const userRole = currentUser?.role || 'user';
   const isAuthorized =
     currentUser && (!rolesArray || rolesArray.includes(userRole));
-  const isAdminPath =
-    rolesArray && rolesArray.includes('admin') && !rolesArray.includes('user');
   const [authTab, setAuthTab] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [bloodGroup, setBloodGroup] = useState('O+');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
@@ -51,7 +47,6 @@ export const ProtectedRoute = ({
     e.preventDefault();
     setErrorMessage(null);
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const phoneRegex = /^\+?[0-9]{10,15}$/;
     if (authTab === 'login') {
       if (!email.trim() || !password.trim()) {
         setErrorMessage('Please enter both your email address and password.');
@@ -64,18 +59,6 @@ export const ProtectedRoute = ({
       setIsLoading(true);
       try {
         const response = await authService.login(email, password);
-        if (isAdminPath && response.user.role !== 'admin') {
-          await authService.logout();
-          setErrorMessage('Access denied.');
-          setIsLoading(false);
-          return;
-        }
-        if (!isAdminPath && response.user.role === 'admin') {
-          await authService.logout();
-          setErrorMessage('Access denied.');
-          setIsLoading(false);
-          return;
-        }
         if (onLoginSuccess) {
           await onLoginSuccess(response.user);
         }
@@ -87,18 +70,14 @@ export const ProtectedRoute = ({
         setIsLoading(false);
       }
     } else {
-      if (!name.trim() || !email.trim() || !phone.trim() || !password.trim()) {
+      if (!name.trim() || !email.trim() || !password.trim()) {
         setErrorMessage(
-          'Please fill in all required fields (Name, Email, Phone, Password).'
+          'Please fill in all required fields (Name, Email, Password).'
         );
         return;
       }
       if (!emailRegex.test(email.trim())) {
         setErrorMessage('Please enter a valid email address.');
-        return;
-      }
-      if (!phoneRegex.test(phone.trim().replace(/[-\s]/g, ''))) {
-        setErrorMessage('Please enter a valid mobile phone number (10-15 digits).');
         return;
       }
       if (password.length < 6) {
@@ -110,9 +89,7 @@ export const ProtectedRoute = ({
         const response = await authService.register({
           name: name.trim(),
           email: email.trim(),
-          phone: phone.trim(),
           password: password,
-          bloodGroup: bloodGroup,
         });
         if (onLoginSuccess) {
           await onLoginSuccess(response.user);
@@ -150,7 +127,7 @@ export const ProtectedRoute = ({
           Your account role ({userRole}) does not have permission to access {featureName}.
         </p>
         <button
-          onClick={() => navigate(userRole === 'admin' ? '/admin' : '/dashboard')}
+          onClick={() => navigate('/dashboard')}
           className="bg-[#9e6133] hover:bg-[#814a27] text-white px-6 py-2 rounded-xl font-bold transition-colors"
         >
           Return to Dashboard
@@ -163,19 +140,13 @@ export const ProtectedRoute = ({
       <div className="text-center space-y-2">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f7f0e6] text-[#814a27] border border-[#eee0ce] text-xs font-black uppercase tracking-wider">
           <Lock className="w-3.5 h-3.5 text-[#9e6133]" />
-          <span>
-            {isAdminPath ? 'Admin Portal Authorization' : 'Authentication Required'}
-          </span>
+          <span>Authentication Required</span>
         </div>
         <h2 className="text-2xl sm:text-3xl font-black text-[#2d180c] tracking-tight">
-          {isAdminPath
-            ? 'Login to Admin Control Center'
-            : `Login Required for ${featureName}`}
+          {`Login Required for ${featureName}`}
         </h2>
         <p className="text-xs sm:text-sm text-[#814a27]/80 max-w-md mx-auto">
-          {isAdminPath
-            ? 'Please log in with your administrator credentials or create an account.'
-            : `Accessing ${featureName} requires an active safety session.`}
+          {`Accessing ${featureName} requires an active safety session.`}
         </p>
       </div>
       <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-[#eee0ce] shadow-xl space-y-5 relative">
@@ -199,6 +170,7 @@ export const ProtectedRoute = ({
             type="button"
             onClick={() => {
               setAuthTab('register');
+              setPassword('');
               setErrorMessage(null);
             }}
             className={`flex-1 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
@@ -217,7 +189,7 @@ export const ProtectedRoute = ({
             <span>{errorMessage}</span>
           </div>
         )}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} autoComplete={authTab === 'login' ? 'on' : 'off'} className="space-y-4">
           {authTab === 'register' && (
             <>
               <div>
@@ -234,46 +206,6 @@ export const ProtectedRoute = ({
                     placeholder="e.g. Sita Sharma"
                     className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133]"
                   />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
-                    Phone Number
-                  </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-[#814a27]/50 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      required
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+977 98XXXXXXXX"
-                      className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133]"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-extrabold text-[#2d180c] uppercase tracking-wider mb-1">
-                    Blood Group
-                  </label>
-                  <div className="relative">
-                    <Heart className="w-4 h-4 text-rose-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <select
-                      value={bloodGroup}
-                      onChange={(e) => setBloodGroup(e.target.value)}
-                      className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133] cursor-pointer"
-                    >
-                      <option value="A+">A+</option>
-                      <option value="A-">A-</option>
-                      <option value="B+">B+</option>
-                      <option value="B-">B-</option>
-                      <option value="O+">O+</option>
-                      <option value="O-">O-</option>
-                      <option value="AB+">AB+</option>
-                      <option value="AB-">AB-</option>
-                    </select>
-                  </div>
                 </div>
               </div>
             </>
@@ -303,6 +235,7 @@ export const ProtectedRoute = ({
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete={authTab === 'login' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"

@@ -37,7 +37,7 @@ const auditLogSchema = new mongoose.Schema(
     },
   },
   {
-    timestamps: true, // Automatically records timestamp
+    timestamps: true, 
   }
 );
 

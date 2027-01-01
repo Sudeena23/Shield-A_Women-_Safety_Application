@@ -95,8 +95,6 @@ export const EmergencyCard = ({ emergency }) => {
         <p className="text-xs text-[#814a27]/80 line-clamp-2 mb-4 leading-relaxed font-medium">
           {emergency.description}
         </p>
-
-        {/* Big Emergency Number Display */}
         <div className="bg-[#fdfbf7] border border-[#eee0ce] rounded-2xl p-3.5 flex items-center justify-between mb-5">
           <div className="text-2xl font-black text-[#2d180c] tracking-tight font-mono">
             {emergency.number}
@@ -120,8 +118,6 @@ export const EmergencyCard = ({ emergency }) => {
           </button>
         </div>
       </div>
-
-      {/* Call Action Button with Countdown Timer */}
       {countdown !== null ? (
         <div className="w-full bg-[#2d180c] text-white p-3.5 rounded-2xl shadow-lg border border-[#683c22] space-y-2.5 animate-pulse">
           <div className="flex items-center justify-between text-xs">

@@ -27,8 +27,6 @@ export const Guardians = ({
   const [editingGuardian, setEditingGuardian] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Form State
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -36,17 +34,13 @@ export const Guardians = ({
     relationship: 'Mother',
     isPrimary: false,
   });
-
-  // Notification Toast (Success or Error)
   const [toastMessage, setToastMessage] = useState(null);
-
   const showToast = (type, message) => {
     setToastMessage({ type, message });
     setTimeout(() => {
       setToastMessage(null);
     }, 4500);
   };
-
   const resetForm = () => {
     setFormData({
       name: '',
@@ -66,7 +60,7 @@ export const Guardians = ({
       phone: '',
       email: '',
       relationship: 'Mother',
-      isPrimary: guardians.length === 0, // Auto-mark primary if first guardian
+      isPrimary: guardians.length === 0,
     });
     setIsFormOpen(true);
   };
@@ -169,9 +163,6 @@ export const Guardians = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       
-      {/* ====================================================================
-          HEADER SECTION
-          ==================================================================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#eee0ce] pb-6">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-[#814a27] uppercase tracking-widest bg-[#f7f0e6] px-3.5 py-1 rounded-full border border-[#eee0ce] w-fit mb-2">
@@ -194,10 +185,6 @@ export const Guardians = ({
           <span>Add New Guardian</span>
         </button>
       </div>
-
-      {/* ====================================================================
-          FEEDBACK TOAST ALERTS
-          ==================================================================== */}
       {toastMessage && (
         <div
           className={`p-4 rounded-2xl flex items-center justify-between shadow-md animate-fadeIn border ${
@@ -222,10 +209,6 @@ export const Guardians = ({
           </button>
         </div>
       )}
-
-      {/* ====================================================================
-          ADD / EDIT GUARDIAN FORM (Modal / Inline Card)
-          ==================================================================== */}
       {isFormOpen && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border-2 border-[#eee0ce] shadow-2xl space-y-6 animate-fadeIn">
           
@@ -252,8 +235,6 @@ export const Guardians = ({
           </div>
 
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
-            {/* Guardian Name */}
             <div>
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-2">
                 Full Name <span className="text-[#9e6133]">*</span>
@@ -267,8 +248,6 @@ export const Guardians = ({
                 className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133]"
               />
             </div>
-
-            {/* Guardian Phone */}
             <div>
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-2">
                 Mobile Phone Number <span className="text-[#9e6133]">*</span>
@@ -282,12 +261,10 @@ export const Guardians = ({
                 className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133]"
               />
             </div>
-
-            {/* Guardian Email for SOS alerts */}
             <div>
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-2 flex items-center justify-between">
                 <span>Email Address (For Instant SOS Mail)</span>
-                <span className="text-[10px] font-normal text-[#814a27]/70">Optional</span>
+                <span className="text-[10px] font-normal text-[#814a27]/70"></span>
               </label>
               <input
                 type="email"
@@ -297,8 +274,6 @@ export const Guardians = ({
                 className="w-full bg-[#fdfbf7] border border-[#eee0ce] rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold text-[#2d180c] focus:outline-none focus:ring-2 focus:ring-[#9e6133]"
               />
             </div>
-
-            {/* Relationship */}
             <div>
               <label className="block text-xs font-extrabold text-[#2d180c] uppercase tracking-wider mb-2">
                 Relationship to You
@@ -321,8 +296,6 @@ export const Guardians = ({
                 <option value="Other">Other</option>
               </select>
             </div>
-
-            {/* Primary Guardian Switch */}
             <div className="flex flex-col justify-center pt-2">
               <label className="flex items-center gap-3 cursor-pointer select-none bg-[#fdfbf7] p-3 rounded-xl border border-[#eee0ce]">
                 <input
@@ -342,16 +315,12 @@ export const Guardians = ({
                 </div>
               </label>
             </div>
-
-            {/* Information notice */}
             <div className="md:col-span-2 p-3 bg-[#f7f0e6] rounded-2xl border border-[#eee0ce] flex items-start gap-2.5 text-xs text-[#814a27]">
               <Info className="w-4 h-4 text-[#9e6133] shrink-0 mt-0.5" />
               <span>
                 Guardians receive immediate priority alerts with your live Google Maps GPS coordinates and 1-tap emergency calling whenever SOS is activated.
               </span>
             </div>
-
-            {/* Actions */}
             <div className="md:col-span-2 flex justify-end gap-3 pt-4 border-t border-[#f7f0e6]">
               <button
                 type="button"
@@ -379,10 +348,6 @@ export const Guardians = ({
           </form>
         </div>
       )}
-
-      {/* ====================================================================
-          GUARDIANS CARD GRID OR EMPTY STATE
-          ==================================================================== */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-extrabold text-[#2d180c]">
@@ -394,7 +359,6 @@ export const Guardians = ({
         </div>
 
         {guardians.length === 0 ? (
-          /* Empty State */
           <div className="bg-[#fdfbf7] border-2 border-dashed border-[#eee0ce] rounded-3xl p-12 text-center space-y-6 animate-fadeIn">
             <div className="w-24 h-24 rounded-full bg-[#f7f0e6] text-[#9e6133] mx-auto flex items-center justify-center border border-[#eee0ce]">
               <Shield className="w-12 h-12 stroke-[1.5]" />
@@ -416,7 +380,6 @@ export const Guardians = ({
             </button>
           </div>
         ) : (
-          /* Guardians Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {guardians.map((g) => (
               <div key={g.id || g._id} className="transition-all duration-300 hover:-translate-y-1">

@@ -9,10 +9,8 @@ export const NotFound = () => {
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-16 animate-in fade-in duration-200">
       <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#eee0ce] shadow-2xl text-center space-y-6 relative overflow-hidden">
         
-        {/* Background Accent */}
         <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#f7f0e6] rounded-full blur-2xl opacity-60 pointer-events-none" />
 
-        {/* 404 Badge & Icon */}
         <div className="w-20 h-20 rounded-3xl bg-[#f7f0e6] border border-[#eee0ce] text-[#9e6133] mx-auto flex items-center justify-center shadow-inner relative">
           <ShieldAlert className="w-10 h-10 stroke-[2.5]" />
           <span className="absolute -bottom-2 font-mono font-black text-xs bg-[#9e6133] text-white px-2 py-0.5 rounded-full shadow-xs">
@@ -20,7 +18,6 @@ export const NotFound = () => {
           </span>
         </div>
 
-        {/* Text Details */}
         <div className="space-y-2">
           <span className="text-[10px] font-black uppercase tracking-widest text-[#9e6133] bg-[#f7f0e6] px-3 py-1 rounded-full border border-[#eee0ce]">
             Page Not Found
@@ -33,7 +30,6 @@ export const NotFound = () => {
           </p>
         </div>
 
-        {/* Action Buttons */}
         <div className="pt-2 flex flex-col sm:flex-row gap-3">
           <button
             onClick={() => navigate(-1)}
@@ -50,7 +46,6 @@ export const NotFound = () => {
           </Link>
         </div>
 
-        {/* Emergency Note */}
         <div className="pt-4 border-t border-[#f7f0e6] text-[11px] text-[#814a27]/60">
           In immediate physical danger? Call Nepal Emergency Police at <strong className="text-[#2d180c] font-mono">100</strong> or <strong className="text-[#2d180c] font-mono">102</strong>.
         </div>

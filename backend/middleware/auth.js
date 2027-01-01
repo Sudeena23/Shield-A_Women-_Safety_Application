@@ -2,8 +2,6 @@ import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
 const JWT_SECRET = process.env.JWT_SECRET || "ShieldSafetyApp_2026_SecureKey_9xK2mP7q";
-
-// Protects routes: checks for a valid "Authorization: Bearer <token>" header
 export const protect = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
@@ -44,8 +42,6 @@ export const protect = async (req, res, next) => {
     });
   }
 };
-
-// Admin middleware: ensures logged-in user is an admin
 export const adminProtect = (req, res, next) => {
   if (req.user && req.user.role === "admin") {
     next();
@@ -55,4 +51,4 @@ export const adminProtect = (req, res, next) => {
       message: "Forbidden: Admin privilege required"
     });
   }
-};
+};

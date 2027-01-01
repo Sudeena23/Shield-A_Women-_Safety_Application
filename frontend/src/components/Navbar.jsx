@@ -1,4 +1,3 @@
-// Navbar.js - User Version
 import React, { useState, useEffect } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 
@@ -22,10 +21,6 @@ import {
   CheckCircle,
   MessageCircle,
 } from 'lucide-react';
-
-// ============================================
-// 1. NOTIFICATIONS PANEL
-// ============================================
 const NotificationsPanel = ({
   isOpen,
   onClose,
@@ -77,8 +72,6 @@ const NotificationsPanel = ({
 
   return (
     <div className="absolute right-0 mt-2 w-[400px] max-w-[90vw] bg-white rounded-2xl shadow-2xl border border-[#eee0ce] overflow-hidden z-50">
-
-      {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-[#eee0ce]">
 
         <div className="flex items-center gap-2">
@@ -118,7 +111,6 @@ const NotificationsPanel = ({
         </div>
       </div>
 
-      {/* Notifications */}
       <div className="max-h-96 overflow-y-auto">
 
         {notifications.length > 0 ? (
@@ -205,7 +197,6 @@ const NotificationsPanel = ({
 
       </div>
 
-      {/* Footer */}
       {notifications.length > 0 && (
         <div className="px-4 py-2 border-t border-[#eee0ce] text-center">
 
@@ -225,11 +216,6 @@ const NotificationsPanel = ({
     </div>
   );
 };
-
-
-// ============================================
-// 2. MAIN NAVBAR
-// ============================================
 export const Navbar = ({
   onTriggerSOS,
   currentUser,
@@ -246,36 +232,61 @@ export const Navbar = ({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const location = useLocation();
+  const readStorageKey = `shield_read_notifications_${currentUser?.id || currentUser?._id || 'guest'}`;
 
+  const getReadIds = () => {
+    try {
+      const saved = localStorage.getItem(readStorageKey);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  };
 
-  // ============================================
-  // USER NOTIFICATIONS (Real Backend & Socket.io)
-  // ============================================
-  const [notifications, setNotifications] = useState([
-    {
-      id: 'notif-system-1',
-      type: 'SAFETY',
-      message: '🛡️ Shield Protection Active: 1-Tap SOS and live GPS telemetry ready.',
-      time: 'Just now',
-      read: false,
-    },
-  ]);
+  const saveReadIds = (ids) => {
+    localStorage.setItem(readStorageKey, JSON.stringify([...new Set(ids)]));
+  };
 
-  // Load real system broadcasts from backend
+  const [notifications, setNotifications] = useState(() => {
+    const readIds = new Set(getReadIds());
+    return [
+      {
+        id: 'notif-system-1',
+        type: 'SAFETY',
+        message: '🛡️ Shield Protection Active: 1-Tap SOS and live GPS telemetry ready.',
+        time: 'Just now',
+        read: readIds.has('notif-system-1'),
+      },
+    ];
+  });
+
+  useEffect(() => {
+    const readIds = new Set(getReadIds());
+    setNotifications((prev) =>
+      prev.map((n) => ({ ...n, read: readIds.has(n.id) }))
+    );
+  }, [readStorageKey]);
+
   useEffect(() => {
     const loadRealBroadcasts = async () => {
       try {
-        const { adminService } = await import('../services/adminService');
-        const broadcasts = await adminService.getBroadcasts();
+        const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+        const res = await fetch(`${BASE_URL}/broadcasts`);
+        const data = await res.json();
+        const broadcasts = data?.broadcasts || [];
         
         if (broadcasts && broadcasts.length > 0) {
-          const mapped = broadcasts.slice(0, 5).map((b) => ({
-            id: b._id || b.id,
-            type: b.priority === 'High' || b.priority === 'Critical' ? 'SOS' : 'SAFETY',
-            message: `📢 ${b.title}: ${b.message}`,
-            time: new Date(b.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            read: false,
-          }));
+          const readIds = new Set(getReadIds());
+          const mapped = broadcasts.slice(0, 5).map((b) => {
+            const id = b._id || b.id;
+            return {
+              id,
+              type: b.priority === 'High' || b.priority === 'Critical' ? 'SOS' : 'SAFETY',
+              message: `📢 ${b.title}: ${b.message}`,
+              time: new Date(b.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              read: readIds.has(id),
+            };
+          });
 
           setNotifications((prev) => {
             const existingIds = new Set(prev.map((n) => n.id));
@@ -289,36 +300,36 @@ export const Navbar = ({
     };
 
     loadRealBroadcasts();
+    let activeSocket = null;
+    const handleLiveBroadcast = (broadcast) => {
+      const id = broadcast.id || `live-bc-${Date.now()}`;
+      const readIds = new Set(getReadIds());
+      setNotifications((prev) => [
+        {
+          id,
+          type: 'SOS',
+          message: `🚨 EMERGENCY BROADCAST: ${broadcast.title} - ${broadcast.message}`,
+          time: 'Just now',
+          read: readIds.has(id),
+        },
+        ...prev,
+      ]);
+    };
 
-    // Listen for live emergency broadcasts dispatched by Admin in real time
     import('../services/socketService').then(({ socket, connectSocket }) => {
       connectSocket();
-      
-      const handleLiveBroadcast = (broadcast) => {
-        setNotifications((prev) => [
-          {
-            id: broadcast.id || `live-bc-${Date.now()}`,
-            type: 'SOS',
-            message: `🚨 EMERGENCY BROADCAST: ${broadcast.title} - ${broadcast.message}`,
-            time: 'Just now',
-            read: false,
-          },
-          ...prev,
-        ]);
-      };
-
+      activeSocket = socket;
       socket.on('emergency-broadcast', handleLiveBroadcast);
-
-      return () => {
-        socket.off('emergency-broadcast', handleLiveBroadcast);
-      };
     });
-  }, []);
 
-  // ============================================
-  // NOTIFICATION FUNCTIONS
-  // ============================================
+    return () => {
+      if (activeSocket) {
+        activeSocket.off('emergency-broadcast', handleLiveBroadcast);
+      }
+    };
+  }, [readStorageKey]);
   const markAsRead = (id) => {
+    saveReadIds([...getReadIds(), id]);
     setNotifications((prev) =>
       prev.map((notification) =>
         notification.id === id
@@ -329,6 +340,7 @@ export const Navbar = ({
   };
 
   const markAllAsRead = () => {
+    saveReadIds([...getReadIds(), ...notifications.map((n) => n.id)]);
     setNotifications((prev) =>
       prev.map((notification) => ({
         ...notification,
@@ -336,12 +348,6 @@ export const Navbar = ({
       }))
     );
   };
-
-
-  // ============================================
-  // NAVIGATION LINKS
-  // ============================================
-
   const navLinks = [
 
     {
@@ -382,15 +388,7 @@ export const Navbar = ({
     },
 
   ];
-
-
-  // Don't show navbar if user is not logged in or on the landing page (/)
   if (!currentUser || location.pathname === '/') return null;
-
-
-  // ============================================
-  // NAVBAR UI
-  // ============================================
 
   return (
 
@@ -399,12 +397,6 @@ export const Navbar = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         <div className="flex items-center justify-between h-16 gap-3">
-
-
-          {/* =====================================
-              LOGO
-          ===================================== */}
-
           <Link
             to="/dashboard"
             className="flex items-center gap-2.5 shrink-0"
@@ -424,26 +416,18 @@ export const Navbar = ({
               </span>
 
               <span className="text-[10px] text-[#814a27]/80 font-medium -mt-1">
-                Women's Safety Companion
+                Women's Safety Application
               </span>
 
             </div>
 
           </Link>
 
-
-          {/* =====================================
-              DESKTOP NAVIGATION
-          ===================================== */}
-
           <nav className="hidden md:flex items-center gap-1">
 
             {navLinks.map((link) => {
 
               const Icon = link.icon;
-
-
-              // Fake Call button
               if (link.path === '/fake-call') {
 
                 return (
@@ -484,7 +468,7 @@ export const Navbar = ({
                   {link.name}
 
 
-                  {/* Guardian Count */}
+            
                   {link.badge > 0 && (
 
                     <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 flex items-center justify-center bg-[#9e6133] text-white text-[8px] font-bold rounded-full">
@@ -504,17 +488,12 @@ export const Navbar = ({
           </nav>
 
 
-          {/* =====================================
-              RIGHT SIDE
-          ===================================== */}
+        
 
           <div className="flex items-center gap-2">
 
 
-            {/* =================================
-                NOTIFICATIONS
-            ================================= */}
-
+      
             <div className="relative">
 
               <button
@@ -531,7 +510,7 @@ export const Navbar = ({
                 <Bell className="w-4 h-4" />
 
 
-                {/* Notification Count */}
+            
 
                 {notifications.filter((n) => !n.read).length > 0 && (
 
@@ -557,9 +536,7 @@ export const Navbar = ({
             </div>
 
 
-            {/* =================================
-                USER PROFILE
-            ================================= */}
+            
 
             <div className="relative">
 
@@ -593,7 +570,7 @@ export const Navbar = ({
               </button>
 
 
-              {/* User Dropdown */}
+             
 
               {userDropdownOpen && (
 
@@ -601,7 +578,6 @@ export const Navbar = ({
 
 
                   <div className="border-b border-[#f7f0e6] pb-3">
-
                     <p className="text-xs font-extrabold text-[#2d180c]">
                       {currentUser.name}
                     </p>
@@ -609,7 +585,6 @@ export const Navbar = ({
                     <p className="text-[11px] text-[#814a27]/70 truncate">
                       {currentUser.email}
                     </p>
-
                   </div>
 
                   <Link
@@ -651,9 +626,6 @@ export const Navbar = ({
                     <Sparkles className="w-4 h-4" />
                   </Link>
 
-
-                  {/* Logout */}
-
                   <button
                     onClick={() => {
                       setUserDropdownOpen(false);
@@ -675,10 +647,7 @@ export const Navbar = ({
             </div>
 
 
-            {/* =================================
-                SOS BUTTON
-            ================================= */}
-
+        
             <button
               onClick={onTriggerSOS}
               className="relative bg-gradient-to-r from-[#9e6133] to-[#814a27] text-white font-black px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 shadow-md active:scale-95 hover:shadow-lg transition-all"
@@ -704,9 +673,7 @@ export const Navbar = ({
             </button>
 
 
-            {/* =================================
-                MOBILE MENU
-            ================================= */}
+        
 
             <button
               onClick={() =>
@@ -730,9 +697,7 @@ export const Navbar = ({
       </div>
 
 
-      {/* =========================================
-          MOBILE MENU
-      ========================================= */}
+  
 
       {mobileMenuOpen && (
 
@@ -743,7 +708,7 @@ export const Navbar = ({
             const Icon = link.icon;
 
 
-            {/* Fake Call */}
+          
 
             if (link.path === '/fake-call') {
 
@@ -806,7 +771,7 @@ export const Navbar = ({
           })}
 
 
-          {/* Mobile SOS + Notification */}
+        
 
           <div className="flex gap-2 mt-3">
 

@@ -1,4 +1,3 @@
-// Constants & Configuration for Shield App
 export const APP_NAME = 'Shield';
 export const APP_TAGLINE = 'Women-First Safety & Emergency Platform';
 

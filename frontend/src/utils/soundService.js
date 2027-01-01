@@ -1,20 +1,13 @@
-/**
- * soundService.js
- * Browser-native Web Audio API synthesizer for emergency Siren sound & Fake Call Ringtone.
- */
 
 class SoundService {
   constructor() {
     this.audioCtx = null;
-    
-    // Siren State
     this.sirenOsc1 = null;
     this.sirenOsc2 = null;
     this.sirenGain = null;
     this.sirenTimer = null;
     this.isSirenPlaying = false;
 
-    // Ringtone State
     this.ringtoneOsc1 = null;
     this.ringtoneOsc2 = null;
     this.ringtoneGain = null;
@@ -35,9 +28,6 @@ class SoundService {
     return this.audioCtx;
   }
 
-  /**
-   * Start 110dB Emergency Siren Sound (Sweeping dual tone)
-   */
   startSiren(volume = 0.5) {
     if (this.isSirenPlaying) return;
     const ctx = this.getAudioContext();
@@ -45,17 +35,11 @@ class SoundService {
 
     try {
       this.isSirenPlaying = true;
-
-      // Master Gain for smooth control & mute
       this.sirenGain = ctx.createGain();
       this.sirenGain.gain.setValueAtTime(volume, ctx.currentTime);
       this.sirenGain.connect(ctx.destination);
-
-      // Primary Oscillator (Sawtooth for aggressive siren sound)
       this.sirenOsc1 = ctx.createOscillator();
       this.sirenOsc1.type = 'sawtooth';
-
-      // Secondary Oscillator (Sine wave for dual harmonic)
       this.sirenOsc2 = ctx.createOscillator();
       this.sirenOsc2.type = 'sine';
 
@@ -92,9 +76,6 @@ class SoundService {
     }
   }
 
-  /**
-   * Stop Emergency Siren
-   */
   stopSiren() {
     this.isSirenPlaying = false;
     if (this.sirenTimer) {
@@ -117,18 +98,12 @@ class SoundService {
     }
   }
 
-  /**
-   * Adjust Siren Volume (0.0 to 1.0)
-   */
   setSirenVolume(volume) {
     if (this.sirenGain && this.audioCtx) {
       this.sirenGain.gain.setValueAtTime(volume, this.audioCtx.currentTime);
     }
   }
 
-  /**
-   * Start Realistic Phone Ringtone (440Hz + 480Hz dual tone in 2s ring cadence)
-   */
   startRingtone(volume = 0.5) {
     if (this.isRingtonePlaying) return;
     const ctx = this.getAudioContext();
@@ -141,7 +116,6 @@ class SoundService {
       this.ringtoneGain.gain.setValueAtTime(0, ctx.currentTime);
       this.ringtoneGain.connect(ctx.destination);
 
-      // US/European Phone Dual Ring Frequency (440Hz + 480Hz)
       this.ringtoneOsc1 = ctx.createOscillator();
       this.ringtoneOsc1.type = 'sine';
       this.ringtoneOsc1.frequency.setValueAtTime(440, ctx.currentTime);
@@ -156,7 +130,6 @@ class SoundService {
       this.ringtoneOsc1.start();
       this.ringtoneOsc2.start();
 
-      // Cadence: 1.8 seconds RING, 2 seconds SILENCE
       const pulseRing = () => {
         if (!this.isRingtonePlaying || !this.ringtoneGain) return;
         const now = ctx.currentTime;
@@ -172,9 +145,6 @@ class SoundService {
     }
   }
 
-  /**
-   * Stop Phone Ringtone
-   */
   stopRingtone() {
     this.isRingtonePlaying = false;
     if (this.ringtoneInterval) {
@@ -196,9 +166,6 @@ class SoundService {
       this.ringtoneGain = null;
     }
   }
-  /**
-   * Play Phone Call Connect Sound (Double Beep when picking up)
-   */
   playCallConnectSound() {
     const ctx = this.getAudioContext();
     if (!ctx) return;
@@ -223,9 +190,6 @@ class SoundService {
     }
   }
 
-  /**
-   * Play Phone Call End/Hangup Sound
-   */
   playCallEndSound() {
     const ctx = this.getAudioContext();
     if (!ctx) return;
@@ -236,7 +200,6 @@ class SoundService {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(425, now);
 
-      // 3 short busy/hangup tones
       for (let i = 0; i < 3; i++) {
         gain.gain.setValueAtTime(0.2, now + i * 0.25);
         gain.gain.setValueAtTime(0, now + i * 0.25 + 0.12);
@@ -250,10 +213,6 @@ class SoundService {
       console.error('Call end sound error:', e);
     }
   }
-
-  /**
-   * Start Phone Call Background Telephony Audio (Subtle line static & frequency chatter)
-   */
   startCallAudio(volume = 0.15) {
     if (this.isCallAudioPlaying) return;
     const ctx = this.getAudioContext();
@@ -265,7 +224,6 @@ class SoundService {
       this.callAudioGain.gain.setValueAtTime(volume, ctx.currentTime);
       this.callAudioGain.connect(ctx.destination);
 
-      // Low frequency hum representing phone line connection
       this.callAudioOsc = ctx.createOscillator();
       this.callAudioOsc.type = 'triangle';
       this.callAudioOsc.frequency.setValueAtTime(180, ctx.currentTime);
@@ -275,10 +233,6 @@ class SoundService {
       console.error('Call audio error:', e);
     }
   }
-
-  /**
-   * Stop Phone Call Background Audio
-   */
   stopCallAudio() {
     this.isCallAudioPlaying = false;
     if (this.callAudioOsc) {

@@ -89,7 +89,6 @@ export const GuardianCard = ({
         </div>
       </div>
 
-      {/* Action Buttons */}
       <div className="flex items-center gap-2 pt-2 border-t border-[#eee0ce]">
         <a
           href={`tel:${guardian.phone}`}

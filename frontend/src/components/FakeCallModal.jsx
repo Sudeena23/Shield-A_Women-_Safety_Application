@@ -3,7 +3,6 @@ import { PhoneOff, Phone, User, X, Volume2, VolumeX, Mic, MicOff, Radio, Sparkle
 import { soundService } from '../utils/soundService';
 
 export const FakeCallModal = ({ isOpen, onClose }) => {
-  // Call stages: 'ringing' | 'connected'
   const [stage, setStage] = useState('ringing');
   const [callDuration, setCallDuration] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
@@ -13,7 +12,6 @@ export const FakeCallModal = ({ isOpen, onClose }) => {
 
   const phraseIntervalRef = useRef(null);
 
-  // Fake Caller Personas with conversation scripts for user to read along
   const personas = [
     {
       id: 'dad',
@@ -47,7 +45,6 @@ export const FakeCallModal = ({ isOpen, onClose }) => {
 
   const currentPersona = personas[selectedPersonaIndex] || personas[0];
 
-  // Ringtone handling on modal open/close
   useEffect(() => {
     if (isOpen) {
       setStage('ringing');
@@ -71,7 +68,6 @@ export const FakeCallModal = ({ isOpen, onClose }) => {
     };
   }, [isOpen]);
 
-  // Active call duration timer & phrase rotation
   useEffect(() => {
     let timer;
     if (stage === 'connected') {
@@ -79,7 +75,6 @@ export const FakeCallModal = ({ isOpen, onClose }) => {
         setCallDuration((prev) => prev + 1);
       }, 1000);
 
-      // Rotate conversational script prompts every 7 seconds
       phraseIntervalRef.current = setInterval(() => {
         setActivePhraseIndex((prev) => (prev + 1) % currentPersona.phrases.length);
       }, 7000);
@@ -133,7 +128,6 @@ export const FakeCallModal = ({ isOpen, onClose }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-xl p-4 animate-in fade-in duration-200">
       <div className="relative w-full max-w-sm bg-[#1a0c05] border border-[#4a2b18] rounded-3xl shadow-2xl overflow-hidden text-white flex flex-col justify-between min-h-[520px]">
         
-        {/* Top Header Controls */}
         <div className="p-4 flex items-center justify-between border-b border-[#381b0a] bg-[#221007]">
           <button
             onClick={handleEndCall}
@@ -144,7 +138,6 @@ export const FakeCallModal = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* INCOMING RINGING CALL SCREEN */}
         {stage === 'ringing' && (
           <div className="p-6 flex-1 flex flex-col justify-between items-center text-center bg-gradient-to-b from-[#1a0c05] via-[#28150a] to-[#1a0c05]">
             <div className="space-y-3 mt-4 w-full">
@@ -165,7 +158,6 @@ export const FakeCallModal = ({ isOpen, onClose }) => {
               Press Answer to start call audio & talk along
             </div>
 
-            {/* Answer / Decline Buttons */}
             <div className="w-full flex items-center justify-around gap-6 mb-2">
               <button
                 onClick={handleEndCall}
@@ -190,11 +182,9 @@ export const FakeCallModal = ({ isOpen, onClose }) => {
           </div>
         )}
 
-        {/* ACTIVE CONNECTED CALL SCREEN */}
         {stage === 'connected' && (
           <div className="p-5 flex-1 flex flex-col justify-between items-center text-center bg-gradient-to-b from-[#1a0c05] via-[#28150a] to-[#1a0c05]">
             
-            {/* Caller Info Header */}
             <div className="space-y-2 mt-2">
               <div className={`w-16 h-16 rounded-full ${currentPersona.avatarBg} text-white flex items-center justify-center mx-auto text-xl font-black shadow-lg border-2 border-[#cb9d75]/50`}>
                 {currentPersona.name.charAt(0)}
@@ -206,7 +196,6 @@ export const FakeCallModal = ({ isOpen, onClose }) => {
               </div>
             </div>
 
-            {/* End Call Button */}
             <button
               onClick={handleEndCall}
               className="w-full bg-red-600 hover:bg-red-500 text-white font-extrabold py-3 rounded-2xl shadow-lg shadow-red-600/30 flex items-center justify-center gap-2 text-sm transition-all cursor-pointer mt-1"

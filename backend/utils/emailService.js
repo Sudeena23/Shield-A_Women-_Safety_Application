@@ -172,9 +172,6 @@ class EmailService {
     }
   }
 
-  /**
-   * Send Guardian Welcome Confirmation Email
-   */
   async sendGuardianWelcomeEmail({ guardianEmail, guardianName, userName, userPhone }) {
     if (!guardianEmail || !guardianEmail.includes("@")) return;
 

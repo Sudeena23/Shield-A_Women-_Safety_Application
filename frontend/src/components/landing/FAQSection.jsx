@@ -1,11 +1,6 @@
 import React, { useState } from 'react';
 import { FAQS } from '../../utils/constants';
 import { ChevronDown, HelpCircle } from 'lucide-react';
-
-/**
- * FAQSection Component
- * Renders accordion-style expandable questions and answers.
- */
 export const FAQSection = () => {
   const [openIdx, setOpenIdx] = useState(0);
 

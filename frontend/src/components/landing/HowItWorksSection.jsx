@@ -1,13 +1,31 @@
 import React from 'react';
-import { HOW_IT_WORKS } from '../../data/mockData';
-import { Shield, UserPlus, Radio, Lock, CheckCircle2 } from 'lucide-react';
+import { Shield, UserPlus, Radio, Lock } from 'lucide-react';
+
+const HOW_IT_WORKS = [
+  {
+    step: '01',
+    title: 'Setup Guardians',
+    description: 'Add trusted emergency contacts with verified phone numbers.',
+  },
+  {
+    step: '02',
+    title: 'Instant SOS Alert',
+    description: 'Press the SOS button anytime to initiate emergency broadcasting.',
+  },
+  {
+    step: '03',
+    title: 'Live GPS Broadcast',
+    description: 'Guardians receive continuous location updates and emergency alerts.',
+  },
+  {
+    step: '04',
+    title: 'De-escalate & Resolve',
+    description: 'Enter your de-escalation PIN to safely turn off the alarm when secure.',
+  },
+];
 
 const stepIcons = [UserPlus, Radio, Shield, Lock];
 
-/**
- * HowItWorksSection Component
- * Displays 4 horizontal numbered steps with icons, titles, and step descriptions.
- */
 export const HowItWorksSection = () => {
   return (
     <section id="how-it-works" className="bg-[#2d180c] text-white py-16 sm:py-20 border-y border-[#4a2b18] relative overflow-hidden rounded-3xl mx-4 sm:mx-6 lg:mx-8 my-12">

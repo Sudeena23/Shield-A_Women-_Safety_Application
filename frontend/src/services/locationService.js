@@ -1,20 +1,22 @@
-import {
-  connectSocket,
-  disconnectSocket,
-  sendLocation,
-} from "./socketService";
+import axios from "axios";
+import { getAuthToken } from "./authService";
+import { connectSocket, disconnectSocket, sendLocation } from "./socketService";
+
+const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = `${BASE_URL}/location`;
+
+const getHeaders = () => ({
+  headers: {
+    Authorization: `Bearer ${getAuthToken()}`,
+    "Content-Type": "application/json",
+  },
+});
 
 export const locationService = {
-  // Get quick current GPS location with high accuracy
   getCurrentLocation: () => {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       if (typeof navigator === "undefined" || !navigator.geolocation) {
-        return resolve({
-          lat: 27.7172,
-          lng: 85.3240,
-          accuracy: 10,
-          address: "Kathmandu Central, Nepal",
-        });
+        return reject(new Error("Geolocation is not supported by this browser."));
       }
 
       navigator.geolocation.getCurrentPosition(
@@ -27,24 +29,28 @@ export const locationService = {
           });
         },
         (err) => {
-          console.warn("GPS lock fallback:", err.message);
-          resolve({
-            lat: 27.7172,
-            lng: 85.3240,
-            accuracy: 15,
-            address: "Kathmandu, Nepal",
-          });
+          reject(new Error(err.message || "Unable to retrieve live GPS location."));
         },
         { enableHighAccuracy: true, timeout: 6000 }
       );
     });
   },
 
-  startTrackingLocation: (
-    userId,
-    onLocationChange,
-    onError
-  ) => {
+  saveLocation: async ({ lat, lng, isSharing = true }) => {
+    const token = getAuthToken();
+    if (!token) return null;
+    const response = await axios.post(API_URL, { lat, lng, isSharing }, getHeaders());
+    return response.data.location;
+  },
+
+  stopLocation: async () => {
+    const token = getAuthToken();
+    if (!token) return null;
+    const response = await axios.patch(`${API_URL}/stop`, {}, getHeaders());
+    return response.data.location;
+  },
+
+  startTrackingLocation: (userId, onLocationChange, onError) => {
     if (!navigator.geolocation) {
       onError?.("Geolocation is not supported by this browser.");
       return null;
@@ -52,51 +58,32 @@ export const locationService = {
 
     connectSocket();
 
-    const watchId = navigator.geolocation.watchPosition(
+    return navigator.geolocation.watchPosition(
       (position) => {
         const location = {
           userId,
           lat: position.coords.latitude,
           lng: position.coords.longitude,
-          accuracy: Math.round(
-            position.coords.accuracy || 5
-          ),
+          accuracy: Math.round(position.coords.accuracy || 5),
           timestamp: new Date().toISOString(),
         };
 
-        console.log("My location:", location);
-
-        // Update user's own map
         onLocationChange?.(location);
-
-        // Send location to backend
         sendLocation(location);
       },
-
       (error) => {
-        console.error(
-          "Location error:",
-          error.message
-        );
-
         onError?.(error.message);
       },
-
       {
         enableHighAccuracy: true,
         maximumAge: 2000,
         timeout: 10000,
       }
     );
-
-    return watchId;
   },
 
   stopTrackingLocation: (watchId) => {
-    if (
-      watchId !== null &&
-      navigator.geolocation
-    ) {
+    if (watchId !== null && navigator.geolocation) {
       navigator.geolocation.clearWatch(watchId);
     }
 

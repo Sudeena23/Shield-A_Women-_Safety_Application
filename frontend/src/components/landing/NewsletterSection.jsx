@@ -1,10 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, CheckCircle2, ArrowRight, BellRing } from 'lucide-react';
 
-/**
- * NewsletterSection Component
- * Provides a newsletter / safety bulletin subscription box with feedback message.
- */
+
 export const NewsletterSection = () => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);

@@ -4,12 +4,12 @@ import cors from "cors";
 import http from "http";
 import { Server } from "socket.io";
 import { connectDB } from "./config/db.js";
-
 import authRoutes from "./routes/auth.js";
 import guardianRoutes from "./routes/guardians.js";
 import alertRoutes from "./routes/alerts.js";
 import locationRoutes from "./routes/location.js";
 import adminRoutes from "./routes/admin.js";
+import helplineRoutes from "./routes/helplines.js";
 import Broadcast from "./models/Broadcast.js";
 
 connectDB();
@@ -34,27 +34,24 @@ const io = new Server(server, {
   },
 });
 
-// Attach io to app for use in routes
 app.set("io", io);
 
-// Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/guardians", guardianRoutes);
 app.use("/api/alerts", alertRoutes);
 app.use("/api/location", locationRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/helplines", helplineRoutes);
 
-// Public route for all users and mobile devices to read active emergency safety broadcasts
 app.get("/api/broadcasts", async (req, res) => {
   try {
     const broadcasts = await Broadcast.find().sort({ createdAt: -1 }).limit(10);
     res.json({ success: true, broadcasts });
   } catch (error) {
-    res.json({ success: true, broadcasts: [] });
+    res.status(500).json({ success: false, message: error.message, broadcasts: [] });
   }
 });
 
-// Simple health check route
 app.get("/", (req, res) => {
   res.json({
     status: "online",
@@ -67,17 +64,19 @@ io.on("connection", (socket) => {
   console.log("Socket connected:", socket.id);
 
   socket.on("share-location", (locationData) => {
-    console.log("Live location received:", locationData);
+    const { userId, userName, userRole, lat, lng, accuracy } = locationData;
 
-    const { userId, lat, lng, accuracy } = locationData;
+    if (userRole === "admin" || (userName && userName.toLowerCase().includes("admin"))) {
+      return;
+    }
 
     if (!userId || lat === undefined || lng === undefined) {
       return;
     }
 
-    // Broadcast location to admin dashboard / tracking clients
     io.emit("location-update", {
       userId,
+      userName,
       lat,
       lng,
       accuracy,

@@ -10,8 +10,6 @@ import {
   ShieldAlert, 
   Compass 
 } from 'lucide-react';
-
-// Tile layer providers
 const TILE_LAYERS = {
   streets: {
     name: 'Google / Streets',
@@ -32,11 +30,6 @@ const TILE_LAYERS = {
     maxZoom: 19,
   },
 };
-
-/**
- * InteractiveMap Component
- * High-performance, fully interactive map using Leaflet with Google Maps direct navigation.
- */
 export const InteractiveMap = ({
   lat = 27.7172,
   lng = 85.3240,
@@ -44,7 +37,7 @@ export const InteractiveMap = ({
   zoom = 15,
   title = 'Current Live Location',
   subtitle = '',
-  markers = [], // Array of { id, lat, lng, title, details, type, status }
+  markers = [], 
   height = '480px',
   isEmergency = false,
   allowLayerSwitch = true,
@@ -58,12 +51,8 @@ export const InteractiveMap = ({
   const [activeLayer, setActiveLayer] = useState('streets');
   const [showLayerMenu, setShowLayerMenu] = useState(false);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
-
-  // Initialize Map
   useEffect(() => {
     if (!mapContainerRef.current) return;
-
-    // Destroy existing instance if any
     if (mapInstanceRef.current) {
       mapInstanceRef.current.remove();
       mapInstanceRef.current = null;
@@ -77,19 +66,13 @@ export const InteractiveMap = ({
       zoom: zoom,
       zoomControl: false,
     });
-
-    // Add zoom control at bottom-right
     L.control.zoom({ position: 'bottomright' }).addTo(map);
-
-    // Add selected tile layer
     const initialLayer = L.tileLayer(TILE_LAYERS[activeLayer].url, {
       attribution: TILE_LAYERS[activeLayer].attribution,
       maxZoom: TILE_LAYERS[activeLayer].maxZoom,
     }).addTo(map);
 
     activeTileLayerRef.current = initialLayer;
-
-    // Create marker & circle layer group
     const layerGroup = L.layerGroup().addTo(map);
     layerGroupRef.current = layerGroup;
     mapInstanceRef.current = map;
@@ -104,7 +87,6 @@ export const InteractiveMap = ({
     };
   }, []);
 
-  // Handle Layer Switching
   useEffect(() => {
     if (!mapInstanceRef.current || !activeTileLayerRef.current) return;
 
@@ -117,7 +99,6 @@ export const InteractiveMap = ({
     activeTileLayerRef.current = newLayer;
   }, [activeLayer]);
 
-  // Update Markers & Position
   useEffect(() => {
     if (!mapInstanceRef.current || !layerGroupRef.current) return;
 
@@ -127,7 +108,6 @@ export const InteractiveMap = ({
     const validLat = Number(lat) || 27.7172;
     const validLng = Number(lng) || 85.3240;
 
-    // Render multiple markers if provided
     if (markers && markers.length > 0) {
       markers.forEach((m) => {
         const mLat = Number(m.lat || m.latitude);
@@ -177,7 +157,6 @@ export const InteractiveMap = ({
         marker.bindPopup(popupContent);
       });
 
-      // Fit bounds to markers if multiple
       if (markers.length > 1) {
         const bounds = L.latLngBounds(markers.map((m) => [Number(m.lat || m.latitude), Number(m.lng || m.longitude)]).filter((pt) => !isNaN(pt[0]) && !isNaN(pt[1])));
         if (bounds.isValid()) {
@@ -185,7 +164,6 @@ export const InteractiveMap = ({
         }
       }
     } else {
-      // Single primary location marker
       const markerHtml = `
         <div class="relative flex items-center justify-center">
           ${isEmergency ? '<div class="absolute w-12 h-12 rounded-full bg-red-500/40 animate-ping"></div>' : '<div class="absolute w-9 h-9 rounded-full bg-blue-500/30 animate-pulse"></div>'}
@@ -205,7 +183,6 @@ export const InteractiveMap = ({
 
       const primaryMarker = L.marker([validLat, validLng], { icon: primaryIcon }).addTo(layerGroup);
 
-      // Add GPS Accuracy Circle
       if (accuracy && accuracy > 0) {
         L.circle([validLat, validLng], {
           radius: Math.min(accuracy, 200),
@@ -235,7 +212,6 @@ export const InteractiveMap = ({
     }
   }, [lat, lng, accuracy, markers, isEmergency, title, subtitle]);
 
-  // Recenter Map Handler
   const handleRecenter = () => {
     if (!mapInstanceRef.current) return;
     const validLat = Number(lat) || 27.7172;
@@ -248,10 +224,8 @@ export const InteractiveMap = ({
   return (
     <div className={`relative rounded-3xl overflow-hidden border border-[#eee0ce] shadow-md bg-[#fdfbf7] ${className}`}>
       
-      {/* Top Floating Control Bar */}
       <div className="absolute top-3 left-3 right-3 z-[1000] flex items-center justify-between pointer-events-none">
         
-        {/* Live GPS Telemetry Badge */}
         <div className="bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-[#eee0ce] shadow-sm flex items-center gap-2 pointer-events-auto">
           <span className={`w-2.5 h-2.5 rounded-full ${isEmergency ? 'bg-red-600 animate-ping' : 'bg-emerald-500 animate-pulse'}`} />
           <div className="text-xs font-black text-[#2d180c] flex items-center gap-1.5">
@@ -260,9 +234,7 @@ export const InteractiveMap = ({
           </div>
         </div>
 
-        {/* Quick Action Tools */}
         <div className="flex items-center gap-2 pointer-events-auto">
-          {/* Layer Selector */}
           {allowLayerSwitch && (
             <div className="relative">
               <button
@@ -300,7 +272,6 @@ export const InteractiveMap = ({
             </div>
           )}
 
-          {/* Recenter Button */}
           <button
             type="button"
             onClick={handleRecenter}
@@ -310,7 +281,6 @@ export const InteractiveMap = ({
             <Compass className="w-4 h-4 text-[#9e6133]" />
           </button>
 
-          {/* Direct Google Maps Link */}
           <a
             href={googleMapsUrl}
             target="_blank"
@@ -324,14 +294,12 @@ export const InteractiveMap = ({
         </div>
       </div>
 
-      {/* Map Canvas */}
       <div
         ref={mapContainerRef}
         style={{ height: height, width: '100%' }}
         className="z-0 relative"
       />
 
-      {/* Bottom Status Ribbon */}
       <div className="bg-white/95 border-t border-[#eee0ce] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 text-[#814a27]">
           <Navigation className="w-3.5 h-3.5 text-[#9e6133]" />

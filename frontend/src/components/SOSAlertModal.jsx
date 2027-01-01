@@ -45,9 +45,6 @@ export const SOSAlertModal = ({
     useState(false);
 
 
-  // --------------------------------
-  // SIREN
-  // --------------------------------
 
   useEffect(() => {
 
@@ -80,9 +77,6 @@ export const SOSAlertModal = ({
   ]);
 
 
-  // --------------------------------
-  // COUNTDOWN
-  // --------------------------------
 
   useEffect(() => {
 
@@ -124,9 +118,6 @@ export const SOSAlertModal = ({
   ]);
 
 
-  // --------------------------------
-  // RESET
-  // --------------------------------
 
   useEffect(() => {
 
@@ -146,9 +137,6 @@ export const SOSAlertModal = ({
   }, [isOpen]);
 
 
-  // --------------------------------
-  // GET REAL GPS LOCATION
-  // --------------------------------
 
   const getCurrentLocation = () => {
     return new Promise((resolve) => {
@@ -177,7 +165,6 @@ export const SOSAlertModal = ({
           });
         },
         () => {
-          // If denied or timed out, resolve fallback so SOS still dispatches!
           resolve(fallbackLocation);
         },
         {
@@ -190,9 +177,6 @@ export const SOSAlertModal = ({
   };
 
 
-  // --------------------------------
-  // SEND SOS
-  // --------------------------------
 
   const triggerSOS =
     async () => {
@@ -214,8 +198,6 @@ export const SOSAlertModal = ({
 
       try {
 
-        // STEP 1
-        // GET LOCATION
 
         const currentLocation =
           await getCurrentLocation();
@@ -235,8 +217,6 @@ export const SOSAlertModal = ({
         );
 
 
-        // STEP 2
-        // SEND TO BACKEND
 
         setDispatchStatus(
           (previous) => [
@@ -245,8 +225,6 @@ export const SOSAlertModal = ({
             "Sending SOS to Shield server...",
           ]
         );
-
-
         const alert =
           await alertService.createAlert({
 
@@ -273,8 +251,6 @@ export const SOSAlertModal = ({
         );
 
 
-        // STEP 3
-        // SUCCESS
 
         setDispatchStatus(
           (previous) => [
@@ -326,9 +302,6 @@ export const SOSAlertModal = ({
     };
 
 
-  // --------------------------------
-  // DISPATCH NOW
-  // --------------------------------
 
   const dispatchNow = () => {
 
@@ -338,9 +311,6 @@ export const SOSAlertModal = ({
   };
 
 
-  // --------------------------------
-  // CLOSE
-  // --------------------------------
 
   const handleClose = () => {
 
@@ -362,7 +332,6 @@ export const SOSAlertModal = ({
       <div className="relative w-full max-w-lg bg-[#28150a] border-2 border-red-600/80 rounded-2xl shadow-2xl p-6 text-white">
 
 
-        {/* CLOSE */}
 
         <button
           onClick={handleClose}
@@ -374,9 +343,6 @@ export const SOSAlertModal = ({
         </button>
 
 
-        {/* ====================== */}
-        {/* COUNTDOWN */}
-        {/* ====================== */}
 
         {!isTriggered && (
 
@@ -421,7 +387,6 @@ export const SOSAlertModal = ({
             </div>
 
 
-            {/* COUNTDOWN CIRCLE */}
 
             <div className="relative w-28 h-28 mx-auto flex items-center justify-center">
 
@@ -438,7 +403,6 @@ export const SOSAlertModal = ({
             </div>
 
 
-            {/* BUTTONS */}
 
             <div className="flex gap-3">
 
@@ -471,16 +435,12 @@ export const SOSAlertModal = ({
         )}
 
 
-        {/* ====================== */}
-        {/* ACTIVE SOS */}
-        {/* ====================== */}
 
         {isTriggered && (
 
           <div className="space-y-5 py-2">
 
 
-            {/* HEADER */}
 
             <div className="flex items-center gap-3 border-b border-[#3d2212] pb-4">
 
@@ -532,7 +492,6 @@ export const SOSAlertModal = ({
             </div>
 
 
-            {/* LOCATION */}
 
             <div className="bg-[#1a0c05] rounded-xl p-4 border border-[#3d2212]">
 
@@ -601,7 +560,6 @@ export const SOSAlertModal = ({
             </div>
 
 
-            {/* LOG */}
 
             <div className="bg-[#1a0c05] rounded-xl p-4 border border-[#3d2212] space-y-2 text-xs font-mono min-h-[140px]">
 
@@ -638,7 +596,6 @@ export const SOSAlertModal = ({
             </div>
 
 
-            {/* TRUSTED CONTACTS */}
 
             <div>
 
@@ -671,7 +628,6 @@ export const SOSAlertModal = ({
             </div>
 
 
-            {/* BUTTONS */}
 
             <div className="flex gap-3 pt-2">
 

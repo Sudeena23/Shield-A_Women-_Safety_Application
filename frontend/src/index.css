@@ -22,7 +22,7 @@
   }
 }
 
-/* 3D press button utility */
+
 .btn-primary {
   background-color: #9e6133;
   color: #ffffff;
@@ -54,7 +54,7 @@
   transform: translateY(1px);
 }
 
-/* Feature card hover fill transition */
+
 .feature-card-hover {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }

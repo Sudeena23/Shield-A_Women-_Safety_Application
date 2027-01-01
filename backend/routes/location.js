@@ -1,81 +1,16 @@
 import express from "express";
-import Location from "../models/Location.js";
 import { protect } from "../middleware/auth.js";
+import {
+  saveLocation,
+  getMyLocation,
+  stopLocation,
+} from "../controllers/locationController.js";
 
 const router = express.Router();
 router.use(protect);
 
-router.post("/", async (req, res) => {
-  try {
-    const { lat, lng, isSharing } = req.body;
-
-    if (lat === undefined || lng === undefined) {
-      return res.status(400).json({
-        success: false,
-        message: "lat and lng are required"
-      });
-    }
-
-    const location = await Location.findOneAndUpdate(
-      { user: req.userId },
-      {
-        lat,
-        lng,
-        isSharing:
-          isSharing !== undefined ? isSharing : true
-      },
-      {
-        new: true,
-        upsert: true
-      }
-    );
-
-    res.json({
-      success: true,
-      location
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
-});
-router.get("/me", async (req, res) => {
-  try {
-    const location = await Location.findOne({
-      user: req.userId
-    });
-
-    res.json({
-      success: true,
-      location: location || null
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
-});
-router.patch("/stop", async (req, res) => {
-  try {
-    const location = await Location.findOneAndUpdate(
-      { user: req.userId },
-      { isSharing: false },
-      { new: true }
-    );
-
-    res.json({
-      success: true,
-      location: location || null
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
-});
+router.post("/", saveLocation);
+router.get("/me", getMyLocation);
+router.patch("/stop", stopLocation);
 
 export default router;

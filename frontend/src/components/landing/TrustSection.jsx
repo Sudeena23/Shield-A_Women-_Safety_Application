@@ -1,10 +1,5 @@
 import React from 'react';
 import { ShieldCheck, Lock, EyeOff, Server, FileCheck } from 'lucide-react';
-
-/**
- * TrustSection Component
- * Explains Shield's strict privacy, data encryption, and zero-monetization commitment.
- */
 export const TrustSection = () => {
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">

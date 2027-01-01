@@ -21,20 +21,10 @@ const userSchema = new mongoose.Schema(
       required: true
     },
 
-    phone: {
-      type: String,
-      default: ""
-    },
-
     role: {
       type: String,
       enum: ["user", "admin"],
       default: "user"
-    },
-
-    bloodGroup: {
-      type: String,
-      default: ""
     },
 
     medicalNotes: {
@@ -45,11 +35,6 @@ const userSchema = new mongoose.Schema(
     address: {
       type: String,
       default: "Kathmandu, Nepal"
-    },
-
-    emergencyPin: {
-      type: String,
-      default: "4321"
     },
 
     settings: {
